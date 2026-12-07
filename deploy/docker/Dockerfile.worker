@@ -1,0 +1,18 @@
+# Managed workflow worker image.
+# The platform injects SERVER_URL, DEPLOYMENT_NAME and MISTRAL_SA_TOKEN_PATH;
+# the Workflows SDK reads the service-account token, so no API key is stored.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# Workflows SDK v4 or later is required for service-account token auth.
+RUN pip install 'mistralai-workflows[mistralai]>=4,<5'
+
+# The worker package must be importable as `worker`.
+COPY apps/worker/src/worker /app/worker
+
+CMD ["python", "-m", "worker.entrypoints.worker"]
