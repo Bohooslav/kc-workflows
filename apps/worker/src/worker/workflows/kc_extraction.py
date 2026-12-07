@@ -7,6 +7,7 @@ or a prompt.
 """
 
 from datetime import timedelta
+from typing import Any
 
 import mistralai.workflows as workflows
 from mistralai.workflows import Depends
@@ -21,6 +22,29 @@ class KCExtractionInput(BaseModel):
     items: list[str] = Field(description="Assessment items as text, one per item.")
     model: str = Field(default="mistral-large-latest", description="Model used for the generation.")
     temperature: float = Field(default=0.0, description="Sampling temperature.")
+
+
+def _content_to_text(content: Any) -> str:
+    """Return plain text from a completion content that may be a string or a
+    list of content blocks (e.g. reasoning models that include thinking blocks)."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+                continue
+            if isinstance(block, dict):
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    parts.append(block["text"])
+                continue
+            text = getattr(block, "text", None)
+            block_type = getattr(block, "type", None)
+            if isinstance(text, str) and block_type in (None, "text"):
+                parts.append(text)
+        return "\n".join(p for p in parts if p)
+    return str(content)
 
 
 @workflows.activity(
@@ -45,7 +69,7 @@ async def generate_kcs(
             {"role": "user", "content": "ASSESSMENT ITEMS:\n\n" + items_text},
         ],
     )
-    return response.choices[0].message.content
+    return _content_to_text(response.choices[0].message.content)
 
 
 @workflows.workflow.define(name="kc-extraction")
