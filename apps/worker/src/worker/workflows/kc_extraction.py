@@ -48,8 +48,8 @@ def _content_to_text(content: Any) -> str:
 
 
 @workflows.activity(
-    start_to_close_timeout=timedelta(minutes=5),
-    retry_policy_max_attempts=3,
+    start_to_close_timeout=timedelta(minutes=15),
+    retry_policy_max_attempts=2,
     retry_policy_backoff_coefficient=2.0,
 )
 async def generate_kcs(
@@ -59,7 +59,7 @@ async def generate_kcs(
     temperature: float,
     client=Depends(get_mistral_client),
 ) -> str:
-    """Call the model once with the prompt and the items, and return the raw KC list text."""
+    """Call the model once with the prompt and the items, and return the raw model output."""
     items_text = "\n\n".join("---\n" + item.strip() for item in items)
     response = await client.chat.complete_async(
         model=model,
